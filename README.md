@@ -114,14 +114,18 @@ the AI answers changed.
 The first run differed in one claim: the AI accepted a "business meeting" taxi on a Saturday at 03:10. The prompt now
 asks it to name the weekday and time before it judges the purpose. The committed run matches all 40 answers.
 
+Comparing only the final answers is not enough. In one run the AI marked both gaming items in claim 10 as personal,
+in a later run only one. The decision stayed `REJECTED`, so the test did not notice.
+
 For production I would add:
 
+- **Compare the facts too:** line items, nights, alcohol and personal items.
 - **More and new examples.** These 40 documents were also used to improve the prompt, so a separate set that is
   never used for tuning is needed. Every decision corrected by a reviewer should become a new example.
 - **Several runs per example.** AI answers vary, so one good run proves little. I would measure how often each
   answer is correct.
-- **Different weights for errors.** A wrong `APPROVED` costs money, while an unnecessary `MANUAL_REVIEW` costs a
-  few minutes. No new wrong approval should be accepted.
+- **A clear rule for blocking a change.** A new wrong `APPROVED` or a wrong amount blocks it, because both can cost
+  money. A person reviews every other difference.
 - **A fixed model version.** `latest` can change without notice. A new version should pass the same check first.
 - **An automatic check** in CI for every change to the prompt, schema, model or policy.
 
