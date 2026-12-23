@@ -139,4 +139,4 @@ For production I would add:
 
 ## Use of AI tools
 
-The code was written with the help of Claude Code. The pipeline itself uses only Gemini.
+The code and the expected answers were prepared with the help of Claude Code. The pipeline itself uses only Gemini.
