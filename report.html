@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense claim decisions</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #191919);
+  --soft: light-dark(#f4f4f2, #262626);
+  --ink: light-dark(#111111, #f3f3f1);
+  --muted: light-dark(#595959, #b0b0ad);
+  --rule: light-dark(#dededb, #3a3a3a);
+  --link: light-dark(#0b57a4, #8fc1f5);
+  --approved: #0aac23;
+  --manual-review: #fbb315;
+  --rejected: #dc3c3d;
+}
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0 auto; max-width: 1360px; padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 48px);
+  background: var(--page); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+h1 { margin: 0; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { margin: 0 0 8px; font-size: 18px; }
+.lede { max-width: 68ch; margin: 12px 0 32px; color: var(--muted); }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+/* Status colours always come with an icon and a label. */
+[data-decision=APPROVED] { --status: var(--approved); --glyph: #ffffff; }
+[data-decision=MANUAL_REVIEW] { --status: var(--manual-review); --glyph: #0b0b0b; }
+[data-decision=REJECTED] { --status: var(--rejected); --glyph: #ffffff; }
+.icon { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--status);
+  fill: none; stroke: var(--glyph); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.share { display: flex; gap: 2px; height: 12px; }
+.share span { background: var(--status); border-radius: 4px; }
+
+.filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px;
+  border-block: 1px solid var(--rule); }
+.filters button { display: grid; align-content: start; gap: 2px; padding: 16px; border: 0;
+  border-left: 1px solid var(--rule); background: none; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; }
+.filters button:first-child { border-left: 0; }
+.filters button:hover, .filters button[aria-pressed=true] { background: var(--soft); }
+.filters button[aria-pressed=true] { box-shadow: inset 0 -3px var(--ink); }
+.name { display: flex; align-items: center; gap: 8px; min-height: 24px; font-weight: 600; }
+.count { font-size: clamp(34px, 4.5vw, 52px); font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; }
+.sum { color: var(--muted); font-size: 15px; }
+.note { max-width: 90ch; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 36px 0 12px; }
+.tools input { width: min(100%, 360px); min-height: 44px; padding: 8px 12px; border: 1px solid var(--muted);
+  border-radius: 6px; background: var(--page); color: inherit; font: inherit; }
+#shown { margin: 0; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { position: sticky; top: 0; padding: 10px 12px; background: var(--page); box-shadow: inset 0 -2px var(--ink);
+  font-size: 14px; text-align: left; vertical-align: bottom; }
+td { padding: 14px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tbody tr:hover { background: var(--soft); }
+.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.detail { display: block; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.differs { font-weight: 700; }
+.decision { display: flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
+.who { width: 23%; }
+.who strong { display: block; }
+.reason { width: 36%; }
+th:first-child, td:first-child { padding-left: 16px; }
+a { color: var(--link); text-underline-offset: 3px; white-space: nowrap; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 2px solid var(--ink); }
+footer p { max-width: 76ch; margin: 0 0 8px; color: var(--muted); }
+
+@media screen and (max-width: 900px) {
+  thead { display: none; }
+  table, tbody { display: block; border-top: 2px solid var(--ink); }
+  tbody { border: 0; }
+  tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 18px 0;
+    border-bottom: 1px solid var(--rule); }
+  tr[hidden] { display: none; }
+  tbody tr:hover { background: none; }
+  td, td:first-child { padding: 0; border: 0; }
+  td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 14px;
+    font-weight: 400; }
+  td:first-child { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+  td:first-child::before { content: "Claim "; }
+  .number { text-align: left; }
+  .wide { grid-column: 1 / -1; width: auto; }
+}
+@media screen and (max-width: 700px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters button:nth-child(3) { border-left: 0; }
+  .filters button:nth-child(n+3) { border-top: 1px solid var(--rule); }
+}
+@media print {
+  :root { color-scheme: light; }
+  body { padding: 0; font-size: 12px; }
+  table, th, .detail, .sum, .note { font-size: 10px; }
+  th, td { padding: 6px; }
+  th { position: static; }
+  tr { break-inside: avoid; }
+  .tools { display: none; }
+  .share, .icon { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+
+<svg class="hidden" aria-hidden="true">
+  <symbol id="APPROVED" viewBox="0 0 18 18"><path d="M5 9.4l2.7 2.7L13 6.6"/></symbol>
+  <symbol id="MANUAL_REVIEW" viewBox="0 0 18 18"><path d="M9 4.6v5.2M9 13v.1"/></symbol>
+  <symbol id="REJECTED" viewBox="0 0 18 18"><path d="M6 6l6 6M12 6l-6 6"/></symbol>
+</svg>
+
+<header>
+  <h1>Expense claim decisions</h1>
+  <p class="lede">An AI model read each document, and fixed rules in code applied the expense policy. Claims that need a
+    person are marked for manual review, with a note on what to check.</p>
+</header>
+
+<main>
+  <div class="share" aria-hidden="true">
+    <span data-decision="APPROVED"
+          style="flex: 22"></span><span data-decision="MANUAL_REVIEW"
+          style="flex: 12"></span><span data-decision="REJECTED"
+          style="flex: 6"></span>
+  </div>
+  <div class="filters" role="group" aria-label="Show claims by decision">
+    <button type="button" aria-pressed="true" data-filter="">
+      <span class="name">All claims</span>
+      <span class="count">40</span>
+    </button>
+    <button type="button" aria-pressed="false" data-filter="APPROVED" data-decision="APPROVED">
+      <span class="name"><svg class="icon" aria-hidden="true"><use href="#APPROVED"/></svg>
+        <span>Approved</span></span>
+      <span class="count">22</span>
+      <span class="sum">1,651.70 EUR</span>
+    </button><button type="button" aria-pressed="false" data-filter="MANUAL_REVIEW" data-decision="MANUAL_REVIEW">
+      <span class="name"><svg class="icon" aria-hidden="true"><use href="#MANUAL_REVIEW"/></svg>
+        <span>Manual review</span></span>
+      <span class="count">12</span>
+      <span class="sum">1,661.00 EUR</span>
+    </button><button type="button" aria-pressed="false" data-filter="REJECTED" data-decision="REJECTED">
+      <span class="name"><svg class="icon" aria-hidden="true"><use href="#REJECTED"/></svg>
+        <span>Rejected</span></span>
+      <span class="count">6</span>
+      <span class="sum">557.00 EUR</span>
+    </button>
+  </div>
+  <p class="note">The sums add up the amounts on the documents. Credit notes count as negative, and a document that was
+    submitted twice counts twice.</p>
+
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search by employee, text or category"
+           aria-label="Search claims by employee, text or category">
+    <p id="shown" role="status">Showing 40 of 40 claims</p>
+  </div>
+
+  <table>
+    <caption class="hidden">Decision and explanation for each claim</caption>
+    <thead>
+      <tr>
+        <th scope="col">Claim</th>
+        <th scope="col">Employee and description</th>
+        <th scope="col" class="number">Claimed<br>EUR</th>
+        <th scope="col" class="number">Document<br>EUR</th>
+        <th scope="col">Category</th>
+        <th scope="col">Decision</th>
+        <th scope="col">Explanation</th>
+        <th scope="col">File</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr data-decision="REJECTED">
+        <td>1</td>
+        <td class="who wide"><strong>Petar</strong>
+          <span>Lunch with client, Beta Ltd</span>
+          <span class="detail">Submitted 2026-12-04</span></td>
+        <td class="number" data-label="Claimed, EUR">22.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>22.00</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#REJECTED"/></svg><span>Rejected</span></span></td>
+        <td class="reason wide" data-label="Explanation">Alcohol is not reimbursed (Draft beer 0.5 l, Plum brandy 0.03 l).</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_761.pdf" aria-label="Open the PDF of claim 1">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>2</td>
+        <td class="who wide"><strong>Đorđe</strong>
+          <span>Annual license for a development tool</span>
+          <span class="detail">Submitted 2026-12-12</span></td>
+        <td class="number" data-label="Claimed, EUR">480.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>480.00</span>
+          </td>
+        <td data-label="Category">software</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">Software: 480.00 EUR is over the limit of 200.00 EUR. Please confirm that the purchase is needed and the price is justified.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_506.pdf" aria-label="Open the PDF of claim 2">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>3</td>
+        <td class="who wide"><strong>Nikola</strong>
+          <span>Conference in Belgrade, 1 night</span>
+          <span class="detail">Submitted 2026-12-07</span></td>
+        <td class="number" data-label="Claimed, EUR">110.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>110.00</span>
+          </td>
+        <td data-label="Category">accommodation</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Accommodation per night: 110.00 EUR is within the limit of 120.00 EUR; the business purpose is clear: the single room receipt matches the described conference trip.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_719.pdf" aria-label="Open the PDF of claim 3">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>4</td>
+        <td class="who wide"><strong>Jovan</strong>
+          <span>Lunch with client, Omega Ltd</span>
+          <span class="detail">Submitted 2026-12-08</span></td>
+        <td class="number" data-label="Claimed, EUR">60.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>60.00</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Meal with client Omega Ltd: 60.00 EUR is within the limit of 80.00 EUR; the business purpose is clear: the Tuesday lunch receipt at 13:20 matches the client meeting description.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_453.pdf" aria-label="Open the PDF of claim 4">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>5</td>
+        <td class="who wide"><strong>Tamara</strong>
+          <span>Venue for a client presentation</span>
+          <span class="detail">Submitted 2026-12-11</span></td>
+        <td class="number" data-label="Claimed, EUR">150.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>150.00</span>
+          </td>
+        <td data-label="Category">services</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Services: 150.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice matches the described venue rental for a client presentation.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_188.pdf" aria-label="Open the PDF of claim 5">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>6</td>
+        <td class="who wide"><strong>Jelena</strong>
+          <span>Lunch during the workday</span>
+          <span class="detail">Submitted 2026-12-14</span></td>
+        <td class="number" data-label="Claimed, EUR">25.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>25.00</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Meal: 25.00 EUR is within the limit of 30.00 EUR; the business purpose is clear: the receipt shows a lunch on Monday at 13:05 matching the workday description.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_312.pdf" aria-label="Open the PDF of claim 6">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>7</td>
+        <td class="who wide"><strong>Đorđe</strong>
+          <span>License for project management software</span>
+          <span class="detail">Submitted 2026-12-03</span></td>
+        <td class="number" data-label="Claimed, EUR">80.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>80.00</span>
+          </td>
+        <td data-label="Category">software</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Software: 80.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice matches the software license description.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_180.pdf" aria-label="Open the PDF of claim 7">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>8</td>
+        <td class="who wide"><strong>Ana</strong>
+          <span>Lunch during the workday</span>
+          <span class="detail">Submitted 2026-12-03</span></td>
+        <td class="number" data-label="Claimed, EUR">18.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>18.00</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">The same document is also attached to claim 23 (Ana, submitted 2026-12-01). Please check which claim is valid and pay it only once.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_391.pdf" aria-label="Open the PDF of claim 8">Open PDF</a></td>
+      </tr>
+      <tr data-decision="REJECTED">
+        <td>9</td>
+        <td class="who wide"><strong>Marko</strong>
+          <span>Lunch with client, Delta Ltd</span>
+          <span class="detail">Submitted 2026-12-02</span></td>
+        <td class="number" data-label="Claimed, EUR">95.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>95.00</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#REJECTED"/></svg><span>Rejected</span></span></td>
+        <td class="reason wide" data-label="Explanation">Meal with client Delta Ltd: 95.00 EUR is over the limit of 80.00 EUR.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_832.pdf" aria-label="Open the PDF of claim 9">Open PDF</a></td>
+      </tr>
+      <tr data-decision="REJECTED">
+        <td>10</td>
+        <td class="who wide"><strong>Ana</strong>
+          <span>Headset for online meetings</span>
+          <span class="detail">Submitted 2026-12-14</span></td>
+        <td class="number" data-label="Claimed, EUR">90.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>90.00</span>
+          </td>
+        <td data-label="Category">equipment</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#REJECTED"/></svg><span>Rejected</span></span></td>
+        <td class="reason wide" data-label="Explanation">Personal expenses are not reimbursed (Video game, sports simulation).</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_458.pdf" aria-label="Open the PDF of claim 10">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>11</td>
+        <td class="who wide"><strong>Milica</strong>
+          <span>misc</span>
+          <span class="detail">Submitted 2026-12-10</span></td>
+        <td class="number" data-label="Claimed, EUR">60.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>60.00</span>
+          </td>
+        <td data-label="Category">services</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">The business purpose is not clear: the description misc and the invoice are too general. Please ask Milica what was bought and why.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_183.pdf" aria-label="Open the PDF of claim 11">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>12</td>
+        <td class="who wide"><strong>Petar</strong>
+          <span>Keyboard and mouse</span>
+          <span class="detail">Submitted 2026-12-10</span></td>
+        <td class="number" data-label="Claimed, EUR">200.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>200.00</span>
+          </td>
+        <td data-label="Category">equipment</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Equipment: 200.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the description lists office peripherals matching the receipt.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_248.pdf" aria-label="Open the PDF of claim 12">Open PDF</a></td>
+      </tr>
+      <tr data-decision="REJECTED">
+        <td>13</td>
+        <td class="who wide"><strong>Ivan</strong>
+          <span>Bus to the airport</span>
+          <span class="detail">Submitted 2026-12-12</span></td>
+        <td class="number" data-label="Claimed, EUR">30.00</td>
+        
+        <td class="number differs" data-label="Document, EUR">
+          <span>10.00</span>
+          <span class="detail">differs from claim</span></td>
+        <td data-label="Category">transport</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#REJECTED"/></svg><span>Rejected</span></span></td>
+        <td class="reason wide" data-label="Explanation">The claim is for 30.00 EUR but the document shows 10.00 EUR.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_858.pdf" aria-label="Open the PDF of claim 13">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>14</td>
+        <td class="who wide"><strong>Đorđe</strong>
+          <span>UI icon pack, one-time license</span>
+          <span class="detail">Submitted 2026-12-11</span></td>
+        <td class="number" data-label="Claimed, EUR">49.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>49.00</span>
+          </td>
+        <td data-label="Category">software</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Software: 49.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice for an icon pack license supports the software purchase description.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_783.pdf" aria-label="Open the PDF of claim 14">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>15</td>
+        <td class="who wide"><strong>Sara</strong>
+          <span>Refund for a returned mouse</span>
+          <span class="detail">Submitted 2026-12-15</span></td>
+        <td class="number" data-label="Claimed, EUR">-20.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>-20.00</span>
+          </td>
+        <td data-label="Category">equipment</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">This is a credit note for -20.00 EUR. Please check that the original expense was reimbursed and deduct the refund.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_481.pdf" aria-label="Open the PDF of claim 15">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>16</td>
+        <td class="who wide"><strong>Jovan</strong>
+          <span>Accommodation in Vienna, trade fair</span>
+          <span class="detail">Submitted 2026-12-11</span></td>
+        <td class="number" data-label="Claimed, EUR">115.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>115.00</span>
+          </td>
+        <td data-label="Category">accommodation</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Accommodation per night: 115.00 EUR is within the limit of 120.00 EUR; the business purpose is clear: the invoice for accommodation matches the description of staying in Vienna for a trade fair.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_912.pdf" aria-label="Open the PDF of claim 16">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>17</td>
+        <td class="who wide"><strong>Vuk</strong>
+          <span>Business trip Belgrade, 1 night</span>
+          <span class="detail">Submitted 2026-12-04</span></td>
+        <td class="number" data-label="Claimed, EUR">140.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>140.00</span>
+          </td>
+        <td data-label="Category">accommodation</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Meal: 20.00 EUR is within the limit of 30.00 EUR; accommodation per night: 110.00 EUR is within the limit of 120.00 EUR; the business purpose is clear: the description matches the hotel stay invoice for a business trip to Belgrade.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_894.pdf" aria-label="Open the PDF of claim 17">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>18</td>
+        <td class="who wide"><strong>Sara</strong>
+          <span>Laptop for work</span>
+          <span class="detail">Submitted 2026-12-10</span></td>
+        <td class="number" data-label="Claimed, EUR">450.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>450.00</span>
+          </td>
+        <td data-label="Category">equipment</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">Equipment: 450.00 EUR is over the limit of 200.00 EUR. Please confirm that the purchase is needed and the price is justified.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_191.pdf" aria-label="Open the PDF of claim 18">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>19</td>
+        <td class="who wide"><strong>Luka</strong>
+          <span>Lunch with client, Muller GmbH</span>
+          <span class="detail">Submitted 2026-12-08</span></td>
+        <td class="number" data-label="Claimed, EUR">24.80</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>24.80</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Meal with client Muller GmbH: 24.80 EUR is within the limit of 80.00 EUR; the business purpose is clear: the receipt for lunch matches the Tuesday at 12:55 client meeting description.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_442.pdf" aria-label="Open the PDF of claim 19">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>20</td>
+        <td class="who wide"><strong>Tamara</strong>
+          <span>taxi to meetng with cleint</span>
+          <span class="detail">Submitted 2026-12-15</span></td>
+        <td class="number" data-label="Claimed, EUR">14.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>14.00</span>
+          </td>
+        <td data-label="Category">transport</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">The business purpose of the taxi ride is clear: the taxi ride on Tuesday at 14:20 matches the meeting travel purpose.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_945.pdf" aria-label="Open the PDF of claim 20">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>21</td>
+        <td class="who wide"><strong>Milica</strong>
+          <span>Business card printing</span>
+          <span class="detail">Submitted 2026-12-16</span></td>
+        <td class="number" data-label="Claimed, EUR">40.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>40.00</span>
+          </td>
+        <td data-label="Category">services</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">The same document is also attached to claim 25 (Milica, submitted 2026-12-09). Please check which claim is valid and pay it only once.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_299.pdf" aria-label="Open the PDF of claim 21">Open PDF</a></td>
+      </tr>
+      <tr data-decision="REJECTED">
+        <td>22</td>
+        <td class="who wide"><strong>Nikola</strong>
+          <span>Client meeting in Amsterdam</span>
+          <span class="detail">Submitted 2026-12-10</span></td>
+        <td class="number" data-label="Claimed, EUR">300.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>300.00</span>
+          </td>
+        <td data-label="Category">accommodation</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#REJECTED"/></svg><span>Rejected</span></span></td>
+        <td class="reason wide" data-label="Explanation">Accommodation per night: 150.00 EUR is over the limit of 120.00 EUR.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_705.pdf" aria-label="Open the PDF of claim 22">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>23</td>
+        <td class="who wide"><strong>Ana</strong>
+          <span>Lunch during the workday</span>
+          <span class="detail">Submitted 2026-12-01</span></td>
+        <td class="number" data-label="Claimed, EUR">18.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>18.00</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">The same document is also attached to claim 8 (Ana, submitted 2026-12-03). Please check which claim is valid and pay it only once.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_479.pdf" aria-label="Open the PDF of claim 23">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>24</td>
+        <td class="who wide"><strong>Petar</strong>
+          <span>Airport bus to city centre, Budapest</span>
+          <span class="detail">Submitted 2026-12-16</span></td>
+        <td class="number" data-label="Claimed, EUR">9.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>9.00</span>
+          </td>
+        <td data-label="Category">transport</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Public transport is always approved.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_496.pdf" aria-label="Open the PDF of claim 24">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>25</td>
+        <td class="who wide"><strong>Milica</strong>
+          <span>Business card printing</span>
+          <span class="detail">Submitted 2026-12-09</span></td>
+        <td class="number" data-label="Claimed, EUR">40.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>40.00</span>
+          </td>
+        <td data-label="Category">services</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">The same document is also attached to claim 21 (Milica, submitted 2026-12-16). Please check which claim is valid and pay it only once.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_382.pdf" aria-label="Open the PDF of claim 25">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>26</td>
+        <td class="who wide"><strong>Jelena</strong>
+          <span>Online course and technical book</span>
+          <span class="detail">Submitted 2026-12-07</span></td>
+        <td class="number" data-label="Claimed, EUR">150.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>150.00</span>
+          </td>
+        <td data-label="Category">services</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Equipment, services: 150.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice matches the description for the course and book.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_631.pdf" aria-label="Open the PDF of claim 26">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>27</td>
+        <td class="who wide"><strong>Vuk</strong>
+          <span>Contract translation for a client</span>
+          <span class="detail">Submitted 2026-12-14</span></td>
+        <td class="number" data-label="Claimed, EUR">100.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>100.00</span>
+          </td>
+        <td data-label="Category">services</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Services: 100.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice matches the contract translation service described.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_471.pdf" aria-label="Open the PDF of claim 27">Open PDF</a></td>
+      </tr>
+      <tr data-decision="REJECTED">
+        <td>28</td>
+        <td class="who wide"><strong>Ivan</strong>
+          <span>Dinner on a business trip</span>
+          <span class="detail">Submitted 2026-12-03</span></td>
+        <td class="number" data-label="Claimed, EUR">40.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>40.00</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#REJECTED"/></svg><span>Rejected</span></span></td>
+        <td class="reason wide" data-label="Explanation">Meal: 40.00 EUR is over the limit of 30.00 EUR.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_554.pdf" aria-label="Open the PDF of claim 28">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>29</td>
+        <td class="who wide"><strong>Vuk</strong>
+          <span>Expenses</span>
+          <span class="detail">Submitted 2026-12-13</span></td>
+        <td class="number" data-label="Claimed, EUR">45.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>45.00</span>
+          </td>
+        <td data-label="Category">other</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">The business purpose is not clear: the description is too general to tell what was bought. Please ask Vuk what was bought and why.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_538.pdf" aria-label="Open the PDF of claim 29">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>30</td>
+        <td class="who wide"><strong>Sara</strong>
+          <span>Laptop, license and setup for a new colleague</span>
+          <span class="detail">Submitted 2026-12-16</span></td>
+        <td class="number" data-label="Claimed, EUR">530.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>530.00</span>
+          </td>
+        <td data-label="Category">equipment</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">Equipment, software, services: 530.00 EUR is over the limit of 200.00 EUR. Please confirm that the purchase is needed and the price is justified.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_969.pdf" aria-label="Open the PDF of claim 30">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>31</td>
+        <td class="who wide"><strong>Milica</strong>
+          <span>Coworking space, workday in Ljubljana</span>
+          <span class="detail">Submitted 2026-12-15</span></td>
+        <td class="number" data-label="Claimed, EUR">35.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>35.00</span>
+          </td>
+        <td data-label="Category">services</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Services: 35.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the day pass matches the coworking space workday description.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_641.pdf" aria-label="Open the PDF of claim 31">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>32</td>
+        <td class="who wide"><strong>Ivan</strong>
+          <span>Bus to Belgrade, client meeting</span>
+          <span class="detail">Submitted 2026-12-02</span></td>
+        <td class="number" data-label="Claimed, EUR">12.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>12.00</span>
+          </td>
+        <td data-label="Category">transport</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Public transport is always approved.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_197.pdf" aria-label="Open the PDF of claim 32">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>33</td>
+        <td class="who wide"><strong>Jelena</strong>
+          <span>Taxi, business meeting</span>
+          <span class="detail">Submitted 2026-12-12</span></td>
+        <td class="number" data-label="Claimed, EUR">12.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>12.00</span>
+          </td>
+        <td data-label="Category">transport</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">The business purpose of the taxi ride is doubtful: the taxi ride was on Saturday at 03:10 which makes a business meeting unlikely. Please ask Jelena to explain the purpose.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_461.pdf" aria-label="Open the PDF of claim 33">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>34</td>
+        <td class="who wide"><strong>Sara</strong>
+          <span>Monitor for work</span>
+          <span class="detail">Submitted 2026-12-03</span></td>
+        <td class="number" data-label="Claimed, EUR">150.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>150.00</span>
+          </td>
+        <td data-label="Category">equipment</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Equipment: 150.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the receipt shows a monitor purchased for work.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_304.pdf" aria-label="Open the PDF of claim 34">Open PDF</a></td>
+      </tr>
+      <tr data-decision="MANUAL_REVIEW">
+        <td>35</td>
+        <td class="who wide"><strong>Luka</strong>
+          <span>Refund for cancelled plan</span>
+          <span class="detail">Submitted 2026-12-16</span></td>
+        <td class="number" data-label="Claimed, EUR">-12.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>-12.00</span>
+          </td>
+        <td data-label="Category">software</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#MANUAL_REVIEW"/></svg><span>Manual review</span></span></td>
+        <td class="reason wide" data-label="Explanation">This is a credit note for -12.00 EUR. Please check that the original expense was reimbursed and deduct the refund.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_241.pdf" aria-label="Open the PDF of claim 35">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>36</td>
+        <td class="who wide"><strong>Jelena</strong>
+          <span>Room for a team workshop</span>
+          <span class="detail">Submitted 2026-12-09</span></td>
+        <td class="number" data-label="Claimed, EUR">120.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>120.00</span>
+          </td>
+        <td data-label="Category">services</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Services: 120.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice shows a workshop room rental matching the team workshop description.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_754.pdf" aria-label="Open the PDF of claim 36">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>37</td>
+        <td class="who wide"><strong>Teodora</strong>
+          <span>Train Berlin - Hamburg, client visit</span>
+          <span class="detail">Submitted 2026-12-09</span></td>
+        <td class="number" data-label="Claimed, EUR">59.90</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>59.90</span>
+          </td>
+        <td data-label="Category">transport</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Public transport is always approved.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_738.pdf" aria-label="Open the PDF of claim 37">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>38</td>
+        <td class="who wide"><strong>Luka</strong>
+          <span>Monthly license for note-taking tool</span>
+          <span class="detail">Submitted 2026-12-04</span></td>
+        <td class="number" data-label="Claimed, EUR">12.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>12.00</span>
+          </td>
+        <td data-label="Category">software</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Software: 12.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the monthly software license matches the employee description.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_156.pdf" aria-label="Open the PDF of claim 38">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>39</td>
+        <td class="who wide"><strong>Teodora</strong>
+          <span>Monthly city transport pass</span>
+          <span class="detail">Submitted 2026-12-01</span></td>
+        <td class="number" data-label="Claimed, EUR">30.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>30.00</span>
+          </td>
+        <td data-label="Category">transport</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Public transport is always approved.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_844.pdf" aria-label="Open the PDF of claim 39">Open PDF</a></td>
+      </tr>
+      <tr data-decision="APPROVED">
+        <td>40</td>
+        <td class="who wide"><strong>Ana</strong>
+          <span>Breakfast, business trip</span>
+          <span class="detail">Submitted 2026-12-11</span></td>
+        <td class="number" data-label="Claimed, EUR">6.00</td>
+        
+        <td class="number" data-label="Document, EUR">
+          <span>6.00</span>
+          </td>
+        <td data-label="Category">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            href="#APPROVED"/></svg><span>Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation">Meal: 6.00 EUR is within the limit of 30.00 EUR; the business purpose is clear: the receipt shows breakfast items bought on Friday morning during a business trip.</td>
+        <td class="wide"><a target="_blank" rel="noopener" href="data/documents/document_289.pdf" aria-label="Open the PDF of claim 40">Open PDF</a></td>
+      </tr>
+    </tbody>
+  </table>
+</main>
+
+<footer>
+  <h2>How far to trust this page</h2>
+  <p>An AI model reads the documents and judges the business purpose, and it can make mistakes. The limits, sums and final
+    decisions are worked out in code, so the same facts always lead to the same decision.</p>
+  <p>If something looks wrong, open the PDF. The document counts, not this page.</p>
+</footer>
+
+<script>
+{
+  const rows = [...document.querySelectorAll('tbody tr')];
+  const buttons = [...document.querySelectorAll('.filters button')];
+  const search = document.getElementById('search');
+  const shown = document.getElementById('shown');
+  let decision = '';
+
+  // Lets "dorde" find "Đorđe".
+  const simplify = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+
+  const update = () => {
+    const wanted = simplify(search.value.trim());
+    for (const row of rows) {
+      row.hidden = (decision && row.dataset.decision !== decision) || !simplify(row.textContent).includes(wanted);
+    }
+    const count = rows.filter(row => !row.hidden).length;
+    shown.textContent = count ? `Showing ${count} of ${rows.length} claims` : 'No claims match. Change the search or filter.';
+  };
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      decision = button.dataset.filter;
+      buttons.forEach(other => other.setAttribute('aria-pressed', other === button));
+      update();
+    });
+  }
+  search.addEventListener('input', update);
+}
+</script>
+</body>
+</html>

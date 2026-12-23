@@ -34,9 +34,9 @@ class CsvTest {
         Path file = folder.resolve("results.csv");
 
         new ResultCsvWriter().write(file, List.of(
-                new ClaimResult("1", Category.MEAL, new BigDecimal("24.8"),
+                new ClaimResult(claim("1"), Category.MEAL, new BigDecimal("24.8"),
                         new Verdict(Decision.APPROVED, "Meal, within the limit.")),
-                new ClaimResult("2", Category.OTHER, null,
+                new ClaimResult(claim("2"), Category.OTHER, null,
                         new Verdict(Decision.MANUAL_REVIEW, "Not readable."))));
 
         assertThat(file).hasContent("""
@@ -44,5 +44,9 @@ class CsvTest {
                 1,meal,24.80,APPROVED,"Meal, within the limit."
                 2,other,,MANUAL_REVIEW,Not readable.
                 """);
+    }
+
+    private static Claim claim(String id) {
+        return new Claim(id, "Ana", "2026-12-04", new BigDecimal("24.80"), "Lunch", "document.pdf");
     }
 }

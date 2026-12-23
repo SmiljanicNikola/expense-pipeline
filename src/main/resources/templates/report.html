@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense claim decisions</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #191919);
+  --soft: light-dark(#f4f4f2, #262626);
+  --ink: light-dark(#111111, #f3f3f1);
+  --muted: light-dark(#595959, #b0b0ad);
+  --rule: light-dark(#dededb, #3a3a3a);
+  --link: light-dark(#0b57a4, #8fc1f5);
+  --approved: #0aac23;
+  --manual-review: #fbb315;
+  --rejected: #dc3c3d;
+}
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0 auto; max-width: 1360px; padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 48px);
+  background: var(--page); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+h1 { margin: 0; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { margin: 0 0 8px; font-size: 18px; }
+.lede { max-width: 68ch; margin: 12px 0 32px; color: var(--muted); }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+/* Status colours always come with an icon and a label. */
+[data-decision=APPROVED] { --status: var(--approved); --glyph: #ffffff; }
+[data-decision=MANUAL_REVIEW] { --status: var(--manual-review); --glyph: #0b0b0b; }
+[data-decision=REJECTED] { --status: var(--rejected); --glyph: #ffffff; }
+.icon { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--status);
+  fill: none; stroke: var(--glyph); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.share { display: flex; gap: 2px; height: 12px; }
+.share span { background: var(--status); border-radius: 4px; }
+
+.filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px;
+  border-block: 1px solid var(--rule); }
+.filters button { display: grid; align-content: start; gap: 2px; padding: 16px; border: 0;
+  border-left: 1px solid var(--rule); background: none; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; }
+.filters button:first-child { border-left: 0; }
+.filters button:hover, .filters button[aria-pressed=true] { background: var(--soft); }
+.filters button[aria-pressed=true] { box-shadow: inset 0 -3px var(--ink); }
+.name { display: flex; align-items: center; gap: 8px; min-height: 24px; font-weight: 600; }
+.count { font-size: clamp(34px, 4.5vw, 52px); font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; }
+.sum { color: var(--muted); font-size: 15px; }
+.note { max-width: 90ch; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 36px 0 12px; }
+.tools input { width: min(100%, 360px); min-height: 44px; padding: 8px 12px; border: 1px solid var(--muted);
+  border-radius: 6px; background: var(--page); color: inherit; font: inherit; }
+#shown { margin: 0; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { position: sticky; top: 0; padding: 10px 12px; background: var(--page); box-shadow: inset 0 -2px var(--ink);
+  font-size: 14px; text-align: left; vertical-align: bottom; }
+td { padding: 14px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tbody tr:hover { background: var(--soft); }
+.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.detail { display: block; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.differs { font-weight: 700; }
+.decision { display: flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
+.who { width: 23%; }
+.who strong { display: block; }
+.reason { width: 36%; }
+th:first-child, td:first-child { padding-left: 16px; }
+a { color: var(--link); text-underline-offset: 3px; white-space: nowrap; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 2px solid var(--ink); }
+footer p { max-width: 76ch; margin: 0 0 8px; color: var(--muted); }
+
+@media screen and (max-width: 900px) {
+  thead { display: none; }
+  table, tbody { display: block; border-top: 2px solid var(--ink); }
+  tbody { border: 0; }
+  tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 18px 0;
+    border-bottom: 1px solid var(--rule); }
+  tr[hidden] { display: none; }
+  tbody tr:hover { background: none; }
+  td, td:first-child { padding: 0; border: 0; }
+  td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 14px;
+    font-weight: 400; }
+  td:first-child { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+  td:first-child::before { content: "Claim "; }
+  .number { text-align: left; }
+  .wide { grid-column: 1 / -1; width: auto; }
+}
+@media screen and (max-width: 700px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters button:nth-child(3) { border-left: 0; }
+  .filters button:nth-child(n+3) { border-top: 1px solid var(--rule); }
+}
+@media print {
+  :root { color-scheme: light; }
+  body { padding: 0; font-size: 12px; }
+  table, th, .detail, .sum, .note { font-size: 10px; }
+  th, td { padding: 6px; }
+  th { position: static; }
+  tr { break-inside: avoid; }
+  .tools { display: none; }
+  .share, .icon { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+
+<svg class="hidden" aria-hidden="true">
+  <symbol id="APPROVED" viewBox="0 0 18 18"><path d="M5 9.4l2.7 2.7L13 6.6"/></symbol>
+  <symbol id="MANUAL_REVIEW" viewBox="0 0 18 18"><path d="M9 4.6v5.2M9 13v.1"/></symbol>
+  <symbol id="REJECTED" viewBox="0 0 18 18"><path d="M6 6l6 6M12 6l-6 6"/></symbol>
+</svg>
+
+<header>
+  <h1>Expense claim decisions</h1>
+  <p class="lede">An AI model read each document, and fixed rules in code applied the expense policy. Claims that need a
+    person are marked for manual review, with a note on what to check.</p>
+</header>
+
+<main>
+  <div class="share" aria-hidden="true">
+    <span th:each="summary : ${summaries}" th:if="${summary.count > 0}" th:data-decision="${summary.decision}"
+          th:style="|flex: ${summary.count}|"></span>
+  </div>
+  <div class="filters" role="group" aria-label="Show claims by decision">
+    <button type="button" aria-pressed="true" data-filter="">
+      <span class="name">All claims</span>
+      <span class="count" th:text="${results.size()}">40</span>
+    </button>
+    <button type="button" aria-pressed="false" th:each="summary : ${summaries}"
+            th:data-filter="${summary.decision}" th:data-decision="${summary.decision}">
+      <span class="name"><svg class="icon" aria-hidden="true"><use th:href="|#${summary.decision}|"/></svg>
+        <span th:text="${summary.decision.label()}">Approved</span></span>
+      <span class="count" th:text="${summary.count}">22</span>
+      <span class="sum" th:text="|${#numbers.formatDecimal(summary.totalEur, 1, 'COMMA', 2, 'POINT')} EUR|">0.00 EUR</span>
+    </button>
+  </div>
+  <p class="note">The sums add up the amounts on the documents. Credit notes count as negative, and a document that was
+    submitted twice counts twice.</p>
+
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search by employee, text or category"
+           aria-label="Search claims by employee, text or category">
+    <p id="shown" role="status" th:text="|Showing ${results.size()} of ${results.size()} claims|"></p>
+  </div>
+
+  <table>
+    <caption class="hidden">Decision and explanation for each claim</caption>
+    <thead>
+      <tr>
+        <th scope="col">Claim</th>
+        <th scope="col">Employee and description</th>
+        <th scope="col" class="number">Claimed<br>EUR</th>
+        <th scope="col" class="number">Document<br>EUR</th>
+        <th scope="col">Category</th>
+        <th scope="col">Decision</th>
+        <th scope="col">Explanation</th>
+        <th scope="col">File</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="result : ${results}" th:with="claim=${result.claim}, decision=${result.verdict.decision}"
+          th:data-decision="${decision}">
+        <td th:text="${claim.id}">1</td>
+        <td class="who wide"><strong th:text="${claim.employee}">Ana</strong>
+          <span th:text="${claim.description}">Lunch</span>
+          <span class="detail" th:text="|Submitted ${claim.submittedDate}|">Submitted 2026-12-01</span></td>
+        <td class="number" data-label="Claimed, EUR"
+            th:text="${#numbers.formatDecimal(claim.amountEur, 1, 'COMMA', 2, 'POINT')}">10.00</td>
+        <td class="number" data-label="Document, EUR" th:if="${result.amountEur == null}">
+          <span class="detail">not available</span></td>
+        <td class="number" data-label="Document, EUR" th:unless="${result.amountEur == null}"
+            th:with="differs=${result.amountEur.compareTo(claim.amountEur) != 0}"
+            th:classappend="${differs} ? 'differs'">
+          <span th:text="${#numbers.formatDecimal(result.amountEur, 1, 'COMMA', 2, 'POINT')}">10.00</span>
+          <span class="detail" th:if="${differs}">differs from claim</span></td>
+        <td data-label="Category" th:text="${result.category.label()}">meal</td>
+        <td data-label="Decision"><span class="decision"><svg class="icon" aria-hidden="true"><use
+            th:href="|#${decision}|"/></svg><span th:text="${decision.label()}">Approved</span></span></td>
+        <td class="reason wide" data-label="Explanation" th:text="${result.verdict.reasoning}">Within the limit.</td>
+        <td class="wide"><a target="_blank" rel="noopener" th:href="${#uris.escapePath(documentsPath + '/' + claim.document)}"
+            th:attr="aria-label=|Open the PDF of claim ${claim.id}|">Open PDF</a></td>
+      </tr>
+    </tbody>
+  </table>
+</main>
+
+<footer>
+  <h2>How far to trust this page</h2>
+  <p>An AI model reads the documents and judges the business purpose, and it can make mistakes. The limits, sums and final
+    decisions are worked out in code, so the same facts always lead to the same decision.</p>
+  <p>If something looks wrong, open the PDF. The document counts, not this page.</p>
+</footer>
+
+<script>
+{
+  const rows = [...document.querySelectorAll('tbody tr')];
+  const buttons = [...document.querySelectorAll('.filters button')];
+  const search = document.getElementById('search');
+  const shown = document.getElementById('shown');
+  let decision = '';
+
+  // Lets "dorde" find "Đorđe".
+  const simplify = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+
+  const update = () => {
+    const wanted = simplify(search.value.trim());
+    for (const row of rows) {
+      row.hidden = (decision && row.dataset.decision !== decision) || !simplify(row.textContent).includes(wanted);
+    }
+    const count = rows.filter(row => !row.hidden).length;
+    shown.textContent = count ? `Showing ${count} of ${rows.length} claims` : 'No claims match. Change the search or filter.';
+  };
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      decision = button.dataset.filter;
+      buttons.forEach(other => other.setAttribute('aria-pressed', other === button));
+      update();
+    });
+  }
+  search.addEventListener('input', update);
+}
+</script>
+</body>
+</html>

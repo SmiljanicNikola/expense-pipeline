@@ -22,7 +22,7 @@ public class ResultCsvWriter {
         try (Writer writer = Files.newBufferedWriter(file); var csv = FORMAT.print(writer)) {
             for (ClaimResult result : results) {
                 csv.printRecord(
-                        result.id(),
+                        result.claim().id(),
                         result.category().label(),
                         twoDecimals(result.amountEur()),
                         result.verdict().decision(),

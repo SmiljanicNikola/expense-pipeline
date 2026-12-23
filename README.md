@@ -2,7 +2,7 @@
 
 A command-line application that reviews employee expense claims. For each claim it reads the attached PDF
 with an AI model, applies the expense policy, and writes the category, the amount in EUR, the decision and a
-short explanation to `results.csv`.
+short explanation to `results.csv`. It also creates `report.html`, a page for looking through the results.
 
 **The main idea: the AI reads, the code decides.** The AI turns a PDF into facts and judges what needs language
 understanding. Limits, sums and the final decision are plain Java, so they are exact, tested and explainable.
@@ -28,6 +28,7 @@ Tests need no key and no network: `./mvnw test`
 | `data/claims.csv`, `data/documents/` | input |
 | `data/expense-policy.yml` | the policy. Its four limits are loaded at startup, the rules themselves are in `PolicyEngine` |
 | `results.csv` | output of the last run |
+| `report.html` | the same results as a page with filters, search and links to the PDFs. Open it in a browser, no server is needed |
 | `src/main/resources/prompts/` | the prompt and the JSON schema of the AI answer |
 | `src/main/resources/application.yml` | paths, model, request rate and retries |
 
@@ -46,7 +47,7 @@ A small model is a deliberate choice. It only has to read and classify, because 
 ## How the pipeline arrives at its results
 
 ```
-claims.csv + PDFs ──> Gemini: facts as JSON ──> Java: duplicates, then policy rules ──> results.csv
+claims.csv + PDFs ──> Gemini: facts as JSON ──> Java: duplicates, then policy rules ──> results.csv + report.html
 ```
 
 **1. The AI reads each document** (`DocumentReader`). It returns the total, currency, document number, number of
@@ -95,7 +96,7 @@ policy asks for it or when something is missing or contradictory and a person ca
   time, and is longer if Gemini asks for it.
 - If a document still fails, its claim goes to `MANUAL_REVIEW` with the reason, and the run continues. Such a row
   has the category `other` and an empty amount, because a guess would be worse.
-- A wrong key or model name stops the run at once and leaves the existing `results.csv` untouched.
+- A wrong key or model name stops the run at once and leaves the existing results untouched.
 - Answers are saved in `.cache`, so an interrupted run continues where it stopped.
 
 ## Protection from regressions
@@ -130,7 +131,7 @@ For production I would add:
 - Compare the amounts with the text inside the PDF, as a second check that does not depend on the AI.
 - Ask a stronger model for a second opinion when the purpose is `DOUBTFUL`.
 - Remember documents from earlier runs, to find duplicates across months.
-- Add a simple page where a reviewer sees the PDF next to the explanation and confirms or corrects the decision.
+- Let a reviewer confirm or correct a decision directly in the report. The page is read-only now.
 
 ## Use of AI tools
 

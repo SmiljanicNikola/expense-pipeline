@@ -15,6 +15,7 @@ pipeline:
   claims-file: data/claims.csv
   documents-dir: data/documents
   results-file: results.csv
+  report-file: report.html
   cache-dir: .cache
 
 gemini:

@@ -11,5 +11,6 @@ public record PipelineProperties(
         @NotNull Path claimsFile,
         @NotNull Path documentsDir,
         @NotNull Path resultsFile,
+        @NotNull Path reportFile,
         @NotNull Path cacheDir) {
 }

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.example.expenses.claim.ClaimCsvReader;
+import com.example.expenses.claim.HtmlReportWriter;
 import com.example.expenses.claim.ResultCsvWriter;
 import com.example.expenses.document.Category;
 import com.example.expenses.document.DocumentFacts;
@@ -43,8 +44,10 @@ class ExpensePipelineTest {
         ExpensePolicy policy = new ExpensePolicy(
                 new BigDecimal("30"), new BigDecimal("80"), new BigDecimal("120"), new BigDecimal("200"));
         pipeline = new ExpensePipeline(
-                new PipelineProperties(folder.resolve("claims.csv"), folder, resultsFile, folder),
-                new ClaimCsvReader(), documentReader, new PolicyEngine(policy), new ResultCsvWriter());
+                new PipelineProperties(folder.resolve("claims.csv"), folder, resultsFile,
+                        folder.resolve("report.html"), folder),
+                new ClaimCsvReader(), documentReader, new PolicyEngine(policy), new ResultCsvWriter(),
+                mock(HtmlReportWriter.class));
     }
 
     @Test
