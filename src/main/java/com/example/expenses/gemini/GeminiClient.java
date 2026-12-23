@@ -8,8 +8,8 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -96,8 +96,8 @@ public class GeminiClient {
                     .body(JsonNode.class);
         } catch (RestClientResponseException e) {
             throw classify(e);
-        } catch (ResourceAccessException e) {
-            throw new TemporaryFailure("no connection or timeout", Duration.ZERO);
+        } catch (RestClientException e) {
+            throw new TemporaryFailure("no connection, timeout or unreadable response", Duration.ZERO);
         }
     }
 

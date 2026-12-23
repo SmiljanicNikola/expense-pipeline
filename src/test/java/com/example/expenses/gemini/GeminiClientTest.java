@@ -64,6 +64,14 @@ class GeminiClientTest {
     }
 
     @Test
+    void recoversWhenTheConnectionBreaksDuringTheAnswer() {
+        respondWith(withSuccess("{\"candidates\": [", MediaType.APPLICATION_JSON), GOOD_ANSWER);
+
+        assertThat(call().path("total").asDouble()).isEqualTo(12.5);
+        server.verify();
+    }
+
+    @Test
     void givesUpOnTheDocumentAfterTheLastAttempt() {
         respondWith(
                 withException(new IOException("timeout")),
