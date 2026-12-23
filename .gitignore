@@ -1,0 +1,11 @@
+# Secrets
+.env
+
+# Build and IDE
+target/
+.idea/
+*.iml
+.DS_Store
+
+# Saved AI answers, recreated on every fresh run
+.cache/
