@@ -1,0 +1,35 @@
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - file:data/expense-policy.yml
+  main:
+    web-application-type: none
+    banner-mode: off
+  http:
+    clients:
+      connect-timeout: 10s
+      read-timeout: 90s
+
+pipeline:
+  claims-file: data/claims.csv
+  documents-dir: data/documents
+  results-file: results.csv
+  cache-dir: .cache
+
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  base-url: https://generativelanguage.googleapis.com
+  model: ${GEMINI_MODEL:gemini-flash-lite-latest}
+  # The free tier allows about 15 per minute.
+  requests-per-minute: 12
+  max-attempts: 6
+  first-backoff: 5s
+  max-backoff: 60s
+
+logging:
+  level:
+    root: warn
+    com.example.expenses: info
+  pattern:
+    console: "%d{HH:mm:ss} %-5level %msg%n"
