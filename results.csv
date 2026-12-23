@@ -1,0 +1,41 @@
+id,category,amount_eur,decision,reasoning
+1,meal,22.00,REJECTED,"Alcohol is not reimbursed (Draft beer 0.5 l, Plum brandy 0.03 l)."
+2,software,480.00,MANUAL_REVIEW,Software: 480.00 EUR is over the limit of 200.00 EUR. Please confirm that the purchase is needed and the price is justified.
+3,accommodation,110.00,APPROVED,Accommodation per night: 110.00 EUR is within the limit of 120.00 EUR; the business purpose is clear: the single room receipt matches the described conference trip.
+4,meal,60.00,APPROVED,Meal with client Omega Ltd: 60.00 EUR is within the limit of 80.00 EUR; the business purpose is clear: the Tuesday lunch receipt at 13:20 matches the client meeting description.
+5,services,150.00,APPROVED,Services: 150.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice matches the described venue rental for a client presentation.
+6,meal,25.00,APPROVED,Meal: 25.00 EUR is within the limit of 30.00 EUR; the business purpose is clear: the receipt shows a lunch on Monday at 13:05 matching the workday description.
+7,software,80.00,APPROVED,Software: 80.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice matches the software license description.
+8,meal,18.00,MANUAL_REVIEW,"The same document is also attached to claim 23 (Ana, submitted 2026-12-01). Please check which claim is valid and pay it only once."
+9,meal,95.00,REJECTED,Meal with client Delta Ltd: 95.00 EUR is over the limit of 80.00 EUR.
+10,equipment,90.00,REJECTED,"Personal expenses are not reimbursed (Video game, sports simulation)."
+11,services,60.00,MANUAL_REVIEW,The business purpose is not clear: the description misc and the invoice are too general. Please ask Milica what was bought and why.
+12,equipment,200.00,APPROVED,Equipment: 200.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the description lists office peripherals matching the receipt.
+13,transport,10.00,REJECTED,The claim is for 30.00 EUR but the document shows 10.00 EUR.
+14,software,49.00,APPROVED,Software: 49.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice for an icon pack license supports the software purchase description.
+15,equipment,-20.00,MANUAL_REVIEW,This is a credit note for -20.00 EUR. Please check that the original expense was reimbursed and deduct the refund.
+16,accommodation,115.00,APPROVED,Accommodation per night: 115.00 EUR is within the limit of 120.00 EUR; the business purpose is clear: the invoice for accommodation matches the description of staying in Vienna for a trade fair.
+17,accommodation,140.00,APPROVED,Meal: 20.00 EUR is within the limit of 30.00 EUR; accommodation per night: 110.00 EUR is within the limit of 120.00 EUR; the business purpose is clear: the description matches the hotel stay invoice for a business trip to Belgrade.
+18,equipment,450.00,MANUAL_REVIEW,Equipment: 450.00 EUR is over the limit of 200.00 EUR. Please confirm that the purchase is needed and the price is justified.
+19,meal,24.80,APPROVED,Meal with client Muller GmbH: 24.80 EUR is within the limit of 80.00 EUR; the business purpose is clear: the receipt for lunch matches the Tuesday at 12:55 client meeting description.
+20,transport,14.00,APPROVED,The business purpose of the taxi ride is clear: the taxi ride on Tuesday at 14:20 matches the meeting travel purpose.
+21,services,40.00,MANUAL_REVIEW,"The same document is also attached to claim 25 (Milica, submitted 2026-12-09). Please check which claim is valid and pay it only once."
+22,accommodation,300.00,REJECTED,Accommodation per night: 150.00 EUR is over the limit of 120.00 EUR.
+23,meal,18.00,MANUAL_REVIEW,"The same document is also attached to claim 8 (Ana, submitted 2026-12-03). Please check which claim is valid and pay it only once."
+24,transport,9.00,APPROVED,Public transport is always approved.
+25,services,40.00,MANUAL_REVIEW,"The same document is also attached to claim 21 (Milica, submitted 2026-12-16). Please check which claim is valid and pay it only once."
+26,services,150.00,APPROVED,"Equipment, services: 150.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice matches the description for the course and book."
+27,services,100.00,APPROVED,Services: 100.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice matches the contract translation service described.
+28,meal,40.00,REJECTED,Meal: 40.00 EUR is over the limit of 30.00 EUR.
+29,other,45.00,MANUAL_REVIEW,The business purpose is not clear: the description is too general to tell what was bought. Please ask Vuk what was bought and why.
+30,equipment,530.00,MANUAL_REVIEW,"Equipment, software, services: 530.00 EUR is over the limit of 200.00 EUR. Please confirm that the purchase is needed and the price is justified."
+31,services,35.00,APPROVED,Services: 35.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the day pass matches the coworking space workday description.
+32,transport,12.00,APPROVED,Public transport is always approved.
+33,transport,12.00,MANUAL_REVIEW,The business purpose of the taxi ride is doubtful: the taxi ride was on Saturday at 03:10 which makes a business meeting unlikely. Please ask Jelena to explain the purpose.
+34,equipment,150.00,APPROVED,Equipment: 150.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the receipt shows a monitor purchased for work.
+35,software,-12.00,MANUAL_REVIEW,This is a credit note for -12.00 EUR. Please check that the original expense was reimbursed and deduct the refund.
+36,services,120.00,APPROVED,Services: 120.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the invoice shows a workshop room rental matching the team workshop description.
+37,transport,59.90,APPROVED,Public transport is always approved.
+38,software,12.00,APPROVED,Software: 12.00 EUR is within the limit of 200.00 EUR; the business purpose is clear: the monthly software license matches the employee description.
+39,transport,30.00,APPROVED,Public transport is always approved.
+40,meal,6.00,APPROVED,Meal: 6.00 EUR is within the limit of 30.00 EUR; the business purpose is clear: the receipt shows breakfast items bought on Friday morning during a business trip.
