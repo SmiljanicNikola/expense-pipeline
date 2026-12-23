@@ -20,8 +20,8 @@ You need JDK 21 or newer. Maven is not needed, because the wrapper is included.
    ./mvnw spring-boot:run
    ```
 
-A full run takes about 4 minutes, because requests are spaced out to stay within the free limit.
-Tests need no key and no network: `./mvnw test`
+A full run takes about 5 minutes, because requests are spaced out to stay within the free limit.
+Tests need no key and never call Gemini: `./mvnw test`
 
 | Path | Content |
 |---|---|
@@ -92,8 +92,8 @@ policy asks for it or when something is missing or contradictory and a person ca
 ### Rate limits and errors
 
 - Requests are evenly spaced at 12 per minute, below the limit of about 15. Retries count too.
-- After HTTP 429, 5xx, a timeout or a broken answer, the request is repeated up to 6 times. The wait doubles each
-  time, and is longer if Gemini asks for it.
+- After HTTP 429, 500, 502, 503 or 504, a timeout, a broken connection or a broken answer, the request is tried
+  again, up to 6 times in total. The wait doubles each time, and is longer if Gemini asks for it.
 - If a document still fails, its claim goes to `MANUAL_REVIEW` with the reason, and the run continues. Such a row
   has the category `other` and an empty amount, because a guess would be worse.
 - A wrong key or model name stops the run at once and leaves the existing results untouched.
@@ -102,7 +102,7 @@ policy asks for it or when something is missing or contradictory and a person ca
 ## Protection from regressions
 
 A small version of this is already included. `expected-results.csv` in the test resources holds the expected
-category, amount and decision for all 40 claims. It was prepared from the documents before the first AI run.
+category, amount and decision for all 40 claims. It was prepared from the documents before the first Gemini pipeline run.
 `ExpectedResultsTest` compares it with `results.csv`, so after changing the prompt or the model:
 
 1. Run the pipeline. The saved answers are not reused, because the prompt and the model are part of their key.
