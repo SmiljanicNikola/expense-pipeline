@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "documentType": {"type": "string", "enum": ["RECEIPT", "INVOICE", "TICKET", "CREDIT_NOTE", "OTHER"]},
+    "documentNumber": {"type": ["string", "null"], "description": "Number of the document as printed, without the word No."},
+    "date": {"type": ["string", "null"], "description": "Date of the document as YYYY-MM-DD"},
+    "currency": {"type": "string"},
+    "total": {"type": "number"},
+    "fullyReadable": {"type": "boolean"},
+    "lineItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {"type": "string"},
+          "amount": {"type": "number"},
+          "category": {"type": "string", "enum": ["MEAL", "TRANSPORT", "ACCOMMODATION", "EQUIPMENT", "SOFTWARE", "SERVICES", "OTHER"]},
+          "transportType": {"type": "string", "enum": ["PUBLIC", "TAXI", "OTHER", "NOT_TRANSPORT"]},
+          "restriction": {"type": "string", "enum": ["NONE", "ALCOHOL", "PERSONAL"]}
+        },
+        "required": ["description", "amount", "category", "transportType", "restriction"]
+      }
+    },
+    "nights": {"type": "integer"},
+    "mealWithClient": {"type": "boolean"},
+    "clientName": {"type": ["string", "null"]},
+    "purposeExplanation": {"type": "string"},
+    "purpose": {"type": "string", "enum": ["CLEAR", "UNCLEAR", "DOUBTFUL"]}
+  },
+  "required": ["documentType", "documentNumber", "date", "currency", "total", "fullyReadable", "lineItems",
+               "nights", "mealWithClient", "clientName", "purposeExplanation", "purpose"]
+}
